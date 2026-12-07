@@ -1,0 +1,22 @@
+{
+  "name": "pranet_25",
+  "size": 288,
+  "loss": "structure",
+  "augmentation": false,
+  "model": "pranet",
+  "fraction": 0.25,
+  "subset_seed": 2026,
+  "train_images": 343,
+  "seed": 2026,
+  "epochs": 100,
+  "batch_size": 8,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.0001,
+  "grad_clip": 0.5,
+  "amp": true,
+  "runtime_versions": {
+    "torch": "2.14.1+cu130",
+    "gpu": "Tesla T4",
+    "python": "3.13.16"
+  }
+}

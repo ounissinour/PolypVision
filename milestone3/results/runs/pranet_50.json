@@ -1,0 +1,18 @@
+{
+  "run": "pranet_50",
+  "model": "pranet",
+  "fraction": 0.5,
+  "subset_seed": 2026,
+  "source": "trained in M3a",
+  "best_epoch": 28,
+  "val_mean_dice": 0.900436104128316,
+  "val_mean_iou": 0.8432068045694361,
+  "val_dice_rechecked": 0.900436104128316,
+  "test_mean_dice_5sets": 0.7800951227393249,
+  "tested_at_utc": "2026-12-07T22:11:33.170950+00:00",
+  "runtime": {
+    "torch": "2.14.1+cu130",
+    "gpu": "Tesla T4",
+    "python": "3.13.16"
+  }
+}

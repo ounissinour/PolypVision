@@ -33,7 +33,7 @@ data from other sources, robustness with few labels, and sensitivity to the eval
 |---|---|---|---|
 | **1 · Reproduce** | Run both official test scripts on the five test sets with the authors' trained weights, score with pysodmetrics, compare with the paper tables; explore the data and prepare train / validation / test loaders | **done** | [`milestone1/`](milestone1/) |
 | 2 · Improve | Retrain Polyp-PVT with validation-based checkpoint selection; compare losses, augmentations, and image sizes | **done** — six validation runs, validation-selected `size_288`, one-time test on the five sets | [`notebooks/03_PolypPVT_Retraining.ipynb`](notebooks/03_PolypPVT_Retraining.ipynb), [`notebooks/03b_PolypPVT_Final_Test.ipynb`](notebooks/03b_PolypPVT_Final_Test.ipynb) |
-| 3 · Contribute | Other-hospital data, 10/25/50 % labels, failure analysis, evaluation-choice audit | planned | — |
+| 3 · Contribute | Other-hospital data, 10/25/50 % labels, failure analysis, evaluation-choice audit | both models analysed on seen and unseen collections, by polyp size, blur and contrast, and under 14 evaluation choices; PraNet trained with 10 / 25 / 50 % of the labels, Polyp-PVT label runs in `M3_Train_and_Analysis.ipynb` | [`milestone3/`](milestone3/) |
 
 Full project outline: [`docs/Project_Documentation.md`](docs/Project_Documentation.md).
 
@@ -63,6 +63,13 @@ notebooks/03b_PolypPVT_Final_Test.ipynb Colab notebook for the one-time test of 
 notebooks/results/                  M2 executed records, split manifest, validation and audit artifacts
 notebooks/results/final_test/       M2 test results: tables, per-image scores, figures, run record
 src/training/m2_pipeline.py        M2 training / validation / test helpers (used by both M2 notebooks)
+milestone3/
+  M3a_Train_and_Test.ipynb         Colab, GPU: ClinicDB sequences, 10/25/50 % label subsets, PraNet and Polyp-PVT training, one test per model
+  M3b_Analysis.ipynb               Colab, CPU: tables, figures and statistics for the four Milestone 3 questions
+  M3_Train_and_Analysis.ipynb      M3a followed by M3b in one Colab session
+  m3_lib.py                        helpers of the notebooks (models, scoring, extra metrics, image attributes)
+  README.md                        Milestone 3 write-up: method, how to run, results, limitations
+  results/                         per-image scores, run records, label subsets, tables, figures, executed notebook
 ```
 
 Data, weights, checkpoints and prediction maps are never committed (see `.gitignore`); the notebooks
@@ -107,6 +114,13 @@ Every milestone runs in Google Colab (GPU runtime, Runtime → Run all; the note
 - **Milestone 2:** `notebooks/03_PolypPVT_Retraining.ipynb` trains the six configurations (about 1.5–2 h each on a
   T4, resumable) and locks the validation winner; `notebooks/03b_PolypPVT_Final_Test.ipynb` scores the selected
   `size_288` model once on the five test sets (`MODE = "retrain"` re-trains it first, about 70 min).
+- **Milestone 3:** `milestone3/M3a_Train_and_Test.ipynb` (GPU) scores the authors' models and trains PraNet and
+  Polyp-PVT on 10, 25 and 50 % of the labels (about 1.5 h per model on a T4; finished runs are skipped when it is run
+  again); `milestone3/M3b_Analysis.ipynb` (CPU, about 15 min) writes all tables and figures.
+  `milestone3/M3_Train_and_Analysis.ipynb` does both in one session
+  ; its executed copy with all outputs is on Colab:
+  [M3_Train_and_Analysis (executed)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).
+  Details in [`milestone3/README.md`](milestone3/README.md).
 
 **Milestone 1 in detail.** The solution is one Jupyter notebook, **`milestone1/M1_Reproduce.ipynb`**, plus the Python script
 **`milestone1/prepare_data.py`** that the notebook fetches for its last section (so the notebook needs
@@ -148,18 +162,26 @@ ten paper values, so the metric is the papers' metric: mean Dice over 256 thresh
 single 0.5 threshold, which is 0.003–0.009 higher on every set. An independent CPU re-run gives the
 same ten numbers.
 
-## References
-
-- Fan et al., *PraNet: Parallel Reverse Attention Network for Polyp Segmentation*, MICCAI 2020 — [arXiv:2006.11392](https://arxiv.org/abs/2006.11392)
-- Dong et al., *Polyp-PVT: Polyp Segmentation with Pyramid Vision Transformers*, 2021/2023 — [arXiv:2108.06932](https://arxiv.org/abs/2108.06932)
-- Jha et al., *Kvasir-SEG: A Segmented Polyp Dataset* — [arXiv:1911.07069](https://arxiv.org/abs/1911.07069) · [dataset](https://datasets.simula.no/kvasir-seg/)
-- CVC-ClinicDB — [polyp.grand-challenge.org](https://polyp.grand-challenge.org/CVCClinicDB/)
-- Evaluation audit (2026) — [arXiv:2607.08203](https://arxiv.org/abs/2607.08203)
-- Optional: [MedSAM](https://github.com/bowang-lab/MedSAM)
-
 ## Milestone 2 — Improve Polyp-PVT
 
 Milestone 2 is complete: six controlled training runs, validation-based selection, and a one-time test of the selected model (see *Final test* below). The source Colab notebook is [`notebooks/03_PolypPVT_Retraining.ipynb`](notebooks/03_PolypPVT_Retraining.ipynb), and the reusable pipeline is [`src/training/m2_pipeline.py`](src/training/m2_pipeline.py). The executed notebook, validation table, and run provenance are archived under [`notebooks/results/`](notebooks/results/). Milestone 1 material and results remain intact. MedSAM (optional) was not undertaken.
+
+### What we changed in the Milestone 1 baseline, and why
+
+The Milestone 1 baseline is the authors' Polyp-PVT. Its official training script keeps the epoch with the best
+Dice on the **test** sets, so that model was chosen on the test data.
+
+| Change | Why we expected it to help |
+|---|---|
+| Choose the epoch (and every option below) on a validation split instead of the test sets | It does not raise the score. It gives a test score that no decision was based on, which the official protocol cannot |
+| Loss: BCE + soft Dice instead of the structure loss | Dice optimises the overlap we measure and is not dominated by background pixels when the polyp is small |
+| Loss: focal Tversky | Penalises missed polyp pixels more than false alarms and focuses on hard images: fewer missed small or flat polyps |
+| Augmentation: paired flips and right-angle rotations | Only 1360 training images, and the endoscope has no fixed orientation: less overfitting, better on other hospitals |
+| Input size 288 instead of 352 | Cheaper; a test of how much resolution the model needs |
+| Input size 416 | More pixels on small polyps, which the 352-pixel model may lose |
+
+How each change was tested is described in the next sections: one change at a time against the same baseline, same
+split, seed, metric and 100-epoch budget; validation selects; the test sets are scored once, for the selected model.
 
 ### Validation split and leakage controls
 
@@ -171,7 +193,7 @@ All six experiment runs used this same split. The five official test datasets we
 
 The post-selection audit flagged 49 test images with a nearest training image at 64-bit dHash distance 0–3; none was an exact SHA-256 match. Visual review of all seven contact sheets found several CVC-ClinicDB test/train pairs with the same lesion and camera view across small frame-to-frame changes (for example, stems 353/354 and 429/436). These are consistent with video-sequence overlap, but verified sequence IDs are unavailable, so the sequence assignments remain unconfirmed. Several cross-dataset candidates were visually different images, showing that the dHash threshold alone over-flags similar endoscopy scenes.
 
-The final test evaluator produced no metrics: an earlier invocation stopped at the overlap guard, and the latest notebook attempt failed with `NameError: json is not defined` before entering the evaluator. The validation-selected checkpoint and validation results remain unchanged. Because ClinicDB sequence overlap is unresolved, do not interpret future test scores as an independent sequence-level evaluation until the training/test sequence relationship is resolved. The audit counts, candidate pairs, and review notes are archived in [`notebooks/results/`](notebooks/results/).
+Because the ClinicDB sequence overlap is unresolved, the ClinicDB test score is not an independent sequence-level evaluation. The final test below is therefore reported twice, on all test images and without the 49 flagged ones. The audit counts, candidate pairs, and review notes are archived in [`notebooks/results/`](notebooks/results/).
 
 ### Controlled experiments and validation results
 
@@ -232,3 +254,72 @@ Mean IoU of our model: 0.846 / 0.835 / 0.703 / 0.625 / 0.801 (mean 0.762).
   the results ([`final_comparison.md`](notebooks/results/final_test/final_comparison.md)).
 
 ![final comparison](notebooks/results/final_test/final_comparison.png)
+
+### What we learned
+
+- **No change clearly helped.** The six runs reach validation Dice 0.914–0.920, a spread of 0.006. That is the size of
+  the noise: within one run, validation Dice moves by ±0.004 (standard deviation) from epoch to epoch after epoch 60,
+  and training `size_288` a second time with identical settings gave 0.9184 instead of 0.9196. `size_288` was selected
+  by the rule we fixed in advance, but its +0.003 over the baseline is not evidence that 288 pixels is better.
+- **What did not help, and a likely reason.** BCE + Dice, focal Tversky and flip/rotation augmentation all ended
+  slightly below the baseline (−0.001 to −0.003, also within noise). The structure loss already contains an overlap
+  (IoU) term, so the other losses add little. Augmentation cannot show a benefit on a validation set drawn from the
+  same Kvasir images as the training data; its expected benefit is on other hospitals, which validation does not
+  measure. The one clear effect of input size is cost: 288 pixels is 12 % faster than 352, 416 is 32 % slower, for
+  the same validation score.
+- **The validation set is the weak point.** 90 Kvasir images cannot separate differences below about 0.01 Dice, and
+  they say nothing about CVC-ClinicDB or unseen hospitals. More validation images, and several seeds per
+  configuration, would be needed to rank these options.
+- **Against PraNet the gain is real.** Per-image differences on the test sets with a 95 % paired-bootstrap interval:
+  +0.071 [+0.048, +0.093] on CVC-ColonDB and +0.077 [+0.040, +0.116] on ETIS, +0.052 [+0.038, +0.068] over all 798
+  images. On Kvasir, CVC-ClinicDB and CVC-300 the two models cannot be separated (intervals contain 0).
+- **Against the authors' Polyp-PVT we are lower:** −0.041 [−0.052, −0.030] over all images, most on ETIS (−0.081).
+  Three things differ at once (the authors' epoch was chosen on the test sets; we train without the official
+  multi-scale step, with batch 8 and at 288 pixels), so this run cannot say how much of the gap is the optimistic
+  protocol. We did not score our own baseline on the test sets, so we also cannot say whether 288 pixels changed
+  the test result.
+- **Benchmark caveat.** CVC-ClinicDB test images include near-copies of training frames (same lesion, neighbouring
+  video frames), so that test score is closer to a training score than to an independent test.
+
+
+## Milestone 3 — Contribute
+
+Four questions, each answered for PraNet and Polyp-PVT; method, run instructions and all tables in
+[`milestone3/README.md`](milestone3/README.md). Executed notebook with all outputs:
+[M3_Train_and_Analysis on Colab](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).
+
+| | Question | Answer |
+|---|---|---|
+| A | Other hospitals? | Both models lose accuracy on the three unseen collections; PraNet loses more (mean Dice 0.896 → 0.732, −18 %) than Polyp-PVT (0.927 → 0.832, −10 %) |
+| B | 10 / 25 / 50 % of the labels? | PraNet: mean Dice 0.690 / 0.741 / 0.780, +0.053 per step, and the unseen collections gain most (0.630 → 0.737); with half of the labels it is within noise of the authors' PraNet (0.798). Polyp-PVT at the same fractions: section B of [`M3_Train_and_Analysis` (executed copy on Colab)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing) |
+| C | Where do they fail? | On tiny polyps (< 1 % of the image): PraNet 0.35 Dice and nothing found in 58 % of them, Polyp-PVT 0.64 and 12 %. Blurred and low-contrast images are second: PraNet misses 26–27 % of them, Polyp-PVT 4–6 % |
+| D | Do evaluation choices change the ranking? | No: Polyp-PVT is first under all 14 choices and on every test set, and the gap is significant on each set. The choices move the scores themselves by up to 0.06 |
+
+**Results table, baseline against experiments** (mean Dice over the five test sets):
+
+| Model | Labels | Epoch chosen on | Mean of 5 | Seen | Unseen |
+|---|---|---|---:|---:|---:|
+| PraNet, authors (baseline) | 100 % | – | 0.798 | 0.896 | 0.732 |
+| Polyp-PVT, authors (baseline) | 100 % | test sets | 0.870 | 0.927 | 0.832 |
+| Polyp-PVT `size_288`, ours (Milestone 2) | 100 % | validation | 0.829 | 0.894 | 0.786 |
+| PraNet, ours | 50 % | validation | 0.780 | 0.844 | 0.737 |
+| PraNet, ours | 25 % | validation | 0.741 | 0.818 | 0.690 |
+| PraNet, ours | 10 % | validation | 0.690 | 0.780 | 0.630 |
+
+**Findings.** The transformer is the better model and the lead is robust: it wins on every test set and under every
+evaluation rule, most clearly on other hospitals and on tiny polyps, where PraNet often predicts nothing. Published
+numbers are optimistic and fragile: choosing the epoch on the test set, the resize library and the stretching of the
+maps all shift scores by 0.005–0.04. Labels can be saved: PraNet with half of them is within noise of the full model.
+**What did not work:** none of the Milestone 2 changes (losses, augmentation, input size) beat the noise of the
+validation set, and our validation-selected Polyp-PVT stays 0.04 below the authors' model.
+**Limitations:** one seed per run; a 90-image Kvasir-only validation set; CVC-ClinicDB video sequences are
+reconstructed; "flat" is a contrast proxy; tasks A, C and D are analysed on the authors' models.
+
+## References
+
+- Fan et al., *PraNet: Parallel Reverse Attention Network for Polyp Segmentation*, MICCAI 2020 — [arXiv:2006.11392](https://arxiv.org/abs/2006.11392)
+- Dong et al., *Polyp-PVT: Polyp Segmentation with Pyramid Vision Transformers*, 2021/2023 — [arXiv:2108.06932](https://arxiv.org/abs/2108.06932)
+- Jha et al., *Kvasir-SEG: A Segmented Polyp Dataset* — [arXiv:1911.07069](https://arxiv.org/abs/1911.07069) · [dataset](https://datasets.simula.no/kvasir-seg/)
+- CVC-ClinicDB — [polyp.grand-challenge.org](https://polyp.grand-challenge.org/CVCClinicDB/)
+- Evaluation audit (2026) — [arXiv:2607.08203](https://arxiv.org/abs/2607.08203)
+- Optional: [MedSAM](https://github.com/bowang-lab/MedSAM)

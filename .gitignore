@@ -12,6 +12,7 @@ data/
 weights/
 maps/
 runs/
+!milestone3/results/runs/
 *.zip
 *.pth
 *.pt

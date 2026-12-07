@@ -234,23 +234,53 @@ def make_pvt(pvt_dir, trained_weights=None):
 # ----------------------------------------------------------------------------------------------
 # 3. One-time test scoring
 # ----------------------------------------------------------------------------------------------
-def predict(model, image_bgr, size, out_hw, device):
-    """Same preprocessing as m2_pipeline: OpenCV resize, ImageNet normalisation, P1 + P2,
-    bilinear upsampling to the mask size, sigmoid, x255 (uint8)."""
+def predict_prob(model, image_bgr, size, out_hw, device, resize="cv2"):
+    """Probability map at the mask size (float32 in 0..1).
+
+    resize="cv2": the preprocessing of m2_pipeline (OpenCV bilinear), used to train our models.
+    resize="pil": the preprocessing of the official test scripts (PIL bilinear, which low-pass filters
+    when it shrinks an image), used to train the authors' models. Every model is scored with the resize
+    it was trained with: the authors' PraNet loses 0.02 Dice on ETIS when it is fed OpenCV-resized images.
+    """
     torch = _torch()
     import torch.nn.functional as F
-    image = cv2.resize(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB), (size, size),
-                       interpolation=cv2.INTER_LINEAR)
+    rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    if resize == "pil":
+        from PIL import Image
+        image = np.asarray(Image.fromarray(rgb).resize((size, size), Image.BILINEAR))
+    elif resize == "cv2":
+        image = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_LINEAR)
+    else:
+        raise ValueError(f"unknown resize: {resize}")
     x = (image.astype(np.float32) / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
     with torch.no_grad():
         p1, p2 = model(torch.from_numpy(np.ascontiguousarray(x)).permute(2, 0, 1)[None].to(device))
         prob = torch.sigmoid(F.interpolate(p1 + p2, size=out_hw, mode="bilinear", align_corners=False))
-    return np.clip(prob[0, 0].float().cpu().numpy() * 255, 0, 255).astype(np.uint8)
+    return prob[0, 0].float().cpu().numpy()
 
 
-def test_model(model, size, test_root, device, label, maps_zip=None):
-    """Score once on the five test sets. Returns per-image scores (256-threshold mean Dice / IoU as
-    in M1/M2, Dice/IoU at 0.5) and the per-threshold Dice curves; optionally zips the maps."""
+def to_uint8(prob):
+    return np.clip(prob * 255, 0, 255).astype(np.uint8)
+
+
+def predict(model, image_bgr, size, out_hw, device, resize="cv2"):
+    """Prediction map as m2_pipeline writes it: P1 + P2, bilinear upsampling, sigmoid, x255 (uint8)."""
+    return to_uint8(predict_prob(model, image_bgr, size, out_hw, device, resize))
+
+
+def test_model(model, size, test_root, device, label, maps_zip=None, resize="cv2"):
+    """Score once on the five test sets. Returns per-image scores and the per-threshold Dice curves;
+    optionally zips the maps.
+
+    dice, iou          256-threshold mean on the 8-bit map, as M2 validation and test (pysodmetrics
+                       stretches each map to its own min..max first, like the papers' MATLAB toolbox)
+    dice_0.5, iou_0.5  pysodmetrics' binary score: one threshold at 0.5 of the stretched map. For a real
+                       0.5 probability threshold use audit_image_metrics()
+    dice_stretch       256-threshold mean when the map is stretched before it is rounded to 8 bits, which
+                       is what the official test scripts save and what Milestone 1 and the papers report.
+                       It differs from `dice` only where the strongest response is a few 1/255 or less:
+                       such a map rounds to (almost) nothing here, but is blown up to full range there.
+    """
     from py_sod_metrics import DICEHandler, FmeasureV2, IOUHandler
     model.eval()
     frames, curves = [], {}
@@ -263,12 +293,18 @@ def test_model(model, size, test_root, device, label, maps_zip=None):
                 raise ValueError(f"test set {dataset} incomplete")
             dice = DICEHandler(with_dynamic=True, with_adaptive=False, with_binary=True, sample_based=True)
             iou = IOUHandler(with_dynamic=True, with_adaptive=False, with_binary=True, sample_based=True)
+            stretched = DICEHandler(with_dynamic=True, with_adaptive=False, with_binary=False, sample_based=True)
             metric = FmeasureV2(metric_handlers={"dice": dice, "iou": iou})
+            metric_stretched = FmeasureV2(metric_handlers={"dice": stretched})
             stems = sorted(images)
             for stem in stems:
                 gt = cv2.imread(str(masks[stem]), cv2.IMREAD_GRAYSCALE)
-                pred = predict(model, cv2.imread(str(images[stem])), size, gt.shape, device)
-                metric.step(pred=pred, gt=((gt > 127) * 255).astype(np.uint8), normalize=True)
+                gt = ((gt > 127) * 255).astype(np.uint8)
+                prob = predict_prob(model, cv2.imread(str(images[stem])), size, gt.shape, device, resize)
+                pred = to_uint8(prob)
+                metric.step(pred=pred, gt=gt, normalize=True)
+                metric_stretched.step(pred=to_uint8((prob - prob.min()) / (prob.max() - prob.min() + 1e-8)),
+                                      gt=gt, normalize=True)
                 if archive:
                     archive.writestr(f"{dataset}/{stem}.png", cv2.imencode(".png", pred)[1].tobytes())
             dyn = np.asarray(dice.dynamic_results)
@@ -276,8 +312,10 @@ def test_model(model, size, test_root, device, label, maps_zip=None):
             frames.append(pd.DataFrame({
                 "model": label, "dataset": dataset, "stem": stems,
                 "dice": dyn.mean(axis=1), "iou": np.asarray(iou.dynamic_results).mean(axis=1),
-                "dice_0.5": np.ravel(dice.binary_results), "iou_0.5": np.ravel(iou.binary_results)}))
-            print(f"  {label:28s} {dataset:18s} mean Dice {frames[-1].dice.mean():.4f}")
+                "dice_0.5": np.ravel(dice.binary_results), "iou_0.5": np.ravel(iou.binary_results),
+                "dice_stretch": np.asarray(stretched.dynamic_results).mean(axis=1)}))
+            print(f"  {label:28s} {dataset:18s} mean Dice {frames[-1].dice.mean():.4f}"
+                  f"  (stretched maps {frames[-1].dice_stretch.mean():.4f})")
     finally:
         if archive:
             archive.close()
@@ -298,7 +336,11 @@ def dataset_table(per_image: pd.DataFrame, value="dice") -> pd.DataFrame:
 # 4. Evaluation-choice audit
 # ----------------------------------------------------------------------------------------------
 def _surface(mask):
-    return mask & ~cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    """Border pixels of a mask. Outside the image counts as background, so a mask that touches the
+    image edge (or fills the image) still has a surface there."""
+    inner = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8),
+                      borderType=cv2.BORDER_CONSTANT, borderValue=0)
+    return mask & ~inner.astype(bool)
 
 
 def hd95(pred: np.ndarray, gt: np.ndarray) -> float:

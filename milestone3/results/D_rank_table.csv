@@ -1,0 +1,15 @@
+,PraNet (authors),"Polyp-PVT (authors, epoch chosen on test)",same order as protocol 1
+"1 Paper protocol: mean Dice over 256 thresholds, mean of 5 sets",2 (0.798),1 (0.870),True
+2 Dice at a fixed threshold of 0.5,2 (0.802),1 (0.873),True
+3 maxDice: best threshold picked on each test set,2 (0.808),1 (0.875),True
+4 Pooled Dice (all pixels of a set together),2 (0.857),1 (0.887),True
+5 All 798 images weighted equally (not mean of 5 sets),2 (0.736),1 (0.833),True
+6 IoU instead of Dice,2 (0.736),1 (0.804),True
+7 Recall (sensitivity) at 0.5,2 (0.830),1 (0.900),True
+8 Precision at 0.5,2 (0.807),1 (0.878),True
+"9 HD95 boundary distance, px (lower = better)",2 (147.212),1 (53.123),True
+10 Scored at 352x352 instead of original size,2 (0.802),1 (0.873),True
+11 Without the 49 near-duplicate test images,2 (0.806),1 (0.874),True
+"12 Seen sources only (Kvasir, ClinicDB)",2 (0.896),1 (0.927),True
+13 Unseen centres only,2 (0.732),1 (0.832),True
+"14 Map stretched to min..max before 8-bit rounding (official test scripts, M1)",2 (0.800),1 (0.870),True
