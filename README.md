@@ -117,8 +117,7 @@ Every milestone runs in Google Colab (GPU runtime, Runtime → Run all; the note
 - **Milestone 3:** `milestone3/M3a_Train_and_Test.ipynb` (GPU) scores the authors' models and trains PraNet and
   Polyp-PVT on 10, 25 and 50 % of the labels (about 1.5 h per model on a T4; finished runs are skipped when it is run
   again); `milestone3/M3b_Analysis.ipynb` (CPU, about 15 min) writes all tables and figures.
-  `milestone3/M3_Train_and_Analysis.ipynb` does both in one session
-  ; its executed copy with all outputs is on Colab:
+  `milestone3/M3_Train_and_Analysis.ipynb` does both in one session; its executed copy with all outputs is on Colab:
   [M3_Train_and_Analysis (executed)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).
   Details in [`milestone3/README.md`](milestone3/README.md).
 
