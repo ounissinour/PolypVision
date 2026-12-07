@@ -87,8 +87,8 @@ this repository.
 | `TestDataset.zip` | the five test sets: Kvasir 100, CVC-ClinicDB 62, CVC-ColonDB 380, ETIS-LaribPolypDB 196, CVC-300 60 images + masks | PraNet README |
 | `TrainDataset.zip` | Kvasir-SEG 900 + CVC-ClinicDB 550 training images + masks (not needed for Milestone 1) | PraNet README |
 | `PraNet-19.pth` | PraNet trained weights | PraNet README |
-| `PolypPVT.pth` | Polyp-PVT trained weights | Polyp-PVT README §4.7 |
-| `pvt_v2_b2.pth` | PVTv2-B2 ImageNet backbone (Polyp-PVT's constructor loads it even at test time) | Polyp-PVT README §4.3 |
+| `PolypPVT.pth` | Polyp-PVT trained weights | Polyp-PVT README section 4.7 |
+| `pvt_v2_b2.pth` | PVTv2-B2 ImageNet backbone (Polyp-PVT's constructor loads it even at test time) | Polyp-PVT README section 4.3 |
 | authors' prediction maps | used only to check our evaluator | both READMEs |
 
 The cell caches the zips and weights in a work folder (your Google Drive when `USE_DRIVE = True`),

@@ -4,10 +4,10 @@ Four questions, answered with PraNet and Polyp-PVT:
 
 | | Question | Where |
 |---|---|---|
-| A | How well do the models work on data from another hospital? | `M3b_Analysis.ipynb` §A |
-| B | How does each model perform with only 10 %, 25 % or 50 % of the labels? | `M3a` §2 + §4, `M3b` §B |
-| C | Where do the models fail (small, flat or blurred polyps)? | `M3b` §C |
-| D | Do evaluation choices change the ranking? | `M3b` §D |
+| A | How well do the models work on data from another hospital? | `M3b_Analysis.ipynb` section A |
+| B | How does each model perform with only 10 %, 25 % or 50 % of the labels? | `M3a` section 2 + section 4, `M3b` section B |
+| C | Where do the models fail (small, flat or blurred polyps)? | `M3b` section C |
+| D | Do evaluation choices change the ranking? | `M3b` section D |
 
 ## Files
 
@@ -73,7 +73,7 @@ Google Colab, Drive mounted; everything is kept in `MyDrive/PolypVision_M3` (dow
 1. `M3a_Train_and_Test.ipynb`, GPU runtime, Run all: about 5 min for the authors' models and about 1.5 h per model for
    the three label fractions on a T4. `MY_RUNS` restricts a session to some of the runs, so they can be spread over
    several sessions or accounts that share the Drive folder. Finished runs are skipped when the notebook is run again.
-   The subset fingerprints printed in §2 are `ad2741e3a3` (10 %), `23dc88f591` (25 %), `c21fd1cbd0` (50 %).
+   The subset fingerprints printed in section 2 are `ad2741e3a3` (10 %), `23dc88f591` (25 %), `c21fd1cbd0` (50 %).
 2. `M3b_Analysis.ipynb`, CPU runtime, Run all (about 15 min). Copy `results/` from Drive to this folder.
 
 `M3_Train_and_Analysis.ipynb` does both steps in one session. **Its executed copy, with all outputs, is on Colab:

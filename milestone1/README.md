@@ -83,7 +83,7 @@ released `PraNet-19.pth`; we could not confirm this.
 
 ## Evaluator check
 
-Scoring the authors' published prediction maps (PraNet README §3.3, Polyp-PVT README §4.8) with the
+Scoring the authors' published prediction maps (PraNet README section 3.3, Polyp-PVT README section 4.8) with the
 notebook's evaluation cell reproduces all ten paper values to three decimals
 (`results/authors_maps_check/`). The one difference is PraNet on CVC-ColonDB: 0.712, which is
 what the Polyp-PVT paper reports; the PraNet paper says 0.709. So any gap between our maps and the
