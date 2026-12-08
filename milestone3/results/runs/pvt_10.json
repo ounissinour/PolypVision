@@ -1,0 +1,18 @@
+{
+  "run": "pvt_10",
+  "model": "pvt",
+  "fraction": 0.1,
+  "subset_seed": 2026,
+  "source": "trained in M3a",
+  "best_epoch": 45,
+  "val_mean_dice": 0.8728042551961258,
+  "val_mean_iou": 0.8001187933975766,
+  "val_dice_rechecked": 0.8728042551961258,
+  "test_mean_dice_5sets": 0.7365187421240587,
+  "tested_at_utc": "2026-12-07T23:07:17.857729+00:00",
+  "runtime": {
+    "torch": "2.14.1+cu130",
+    "gpu": "Tesla T4",
+    "python": "3.13.16"
+  }
+}

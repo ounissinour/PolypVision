@@ -33,7 +33,7 @@ data from other sources, robustness with few labels, and sensitivity to the eval
 |---|---|---|---|
 | **1 · Reproduce** | Run both official test scripts on the five test sets with the authors' trained weights, score with pysodmetrics, compare with the paper tables; explore the data and prepare train / validation / test loaders | **done** | [`milestone1/`](milestone1/) |
 | 2 · Improve | Retrain Polyp-PVT with validation-based checkpoint selection; compare losses, augmentations, and image sizes | **done** — six validation runs, validation-selected `size_288`, one-time test on the five sets | [`notebooks/03_PolypPVT_Retraining.ipynb`](notebooks/03_PolypPVT_Retraining.ipynb), [`notebooks/03b_PolypPVT_Final_Test.ipynb`](notebooks/03b_PolypPVT_Final_Test.ipynb) |
-| 3 · Contribute | Other-hospital data, 10/25/50 % labels, failure analysis, evaluation-choice audit | both models analysed on seen and unseen collections, by polyp size, blur and contrast, and under 14 evaluation choices; PraNet trained with 10 / 25 / 50 % of the labels, Polyp-PVT label runs in `M3_Train_and_Analysis.ipynb` | [`milestone3/`](milestone3/) |
+| 3 · Contribute | Other-hospital data, 10/25/50 % labels, failure analysis, evaluation-choice audit | both models analysed on seen and unseen collections, by polyp size, blur and contrast, and under 14 evaluation choices; **done** — both models analysed on seen and unseen collections, by polyp size, blur and contrast, and under 14 evaluation choices; both trained with 10 / 25 / 50 % of the labels | [`milestone3/`](milestone3/) |
 
 Full project outline: [`docs/Project_Documentation.md`](docs/Project_Documentation.md).
 
@@ -66,10 +66,10 @@ src/training/m2_pipeline.py        M2 training / validation / test helpers (used
 milestone3/
   M3a_Train_and_Test.ipynb         Colab, GPU: ClinicDB sequences, 10/25/50 % label subsets, PraNet and Polyp-PVT training, one test per model
   M3b_Analysis.ipynb               Colab, CPU: tables, figures and statistics for the four Milestone 3 questions
-  M3_Train_and_Analysis.ipynb      M3a followed by M3b in one Colab session
+  M3_Train_and_Analysis.ipynb      M3a followed by M3b in one Colab session, saved with all outputs
   m3_lib.py                        helpers of the notebooks (models, scoring, extra metrics, image attributes)
   README.md                        Milestone 3 write-up: method, how to run, results, limitations
-  results/                         per-image scores, run records, label subsets, tables, figures, executed notebook
+  results/                         per-image scores, run records, label subsets, tables, figures
 ```
 
 Data, weights, checkpoints and prediction maps are never committed (see `.gitignore`); the notebooks
@@ -117,8 +117,8 @@ Every milestone runs in Google Colab (GPU runtime, Runtime → Run all; the note
 - **Milestone 3:** `milestone3/M3a_Train_and_Test.ipynb` (GPU) scores the authors' models and trains PraNet and
   Polyp-PVT on 10, 25 and 50 % of the labels (about 1.5 h per model on a T4; finished runs are skipped when it is run
   again); `milestone3/M3b_Analysis.ipynb` (CPU, about 15 min) writes all tables and figures.
-  `milestone3/M3_Train_and_Analysis.ipynb` does both in one session; its executed copy with all outputs is on Colab:
-  [M3_Train_and_Analysis (executed)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).
+  `milestone3/M3_Train_and_Analysis.ipynb` does both in one session and is saved with all outputs (also
+  [on Colab](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing)).
   Details in [`milestone3/README.md`](milestone3/README.md).
 
 **Milestone 1 in detail.** The solution is one Jupyter notebook, **`milestone1/M1_Reproduce.ipynb`**, plus the Python script
@@ -285,12 +285,12 @@ Mean IoU of our model: 0.846 / 0.835 / 0.703 / 0.625 / 0.801 (mean 0.762).
 
 Four questions, each answered for PraNet and Polyp-PVT; method, run instructions and all tables in
 [`milestone3/README.md`](milestone3/README.md). Executed notebook with all outputs:
-[M3_Train_and_Analysis on Colab](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).
+[`milestone3/M3_Train_and_Analysis.ipynb`](milestone3/M3_Train_and_Analysis.ipynb) ([same on Colab](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing)).
 
 | | Question | Answer |
 |---|---|---|
 | A | Other hospitals? | Both models lose accuracy on the three unseen collections; PraNet loses more (mean Dice 0.896 → 0.732, −18 %) than Polyp-PVT (0.927 → 0.832, −10 %) |
-| B | 10 / 25 / 50 % of the labels? | PraNet: mean Dice 0.690 / 0.741 / 0.780, +0.053 per step, and the unseen collections gain most (0.630 → 0.737); with half of the labels it is within noise of the authors' PraNet (0.798). Polyp-PVT at the same fractions: section B of [`M3_Train_and_Analysis` (executed copy on Colab)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing) |
+| B | 10 / 25 / 50 % of the labels? | Mean Dice PraNet 0.690 / 0.741 / 0.780, Polyp-PVT 0.737 / 0.769 / 0.814: Polyp-PVT is ahead at every fraction (+0.04 to +0.06 per image), and with 10 % of the labels it matches PraNet with 25 %. Both keep 86–89 % of their full-label score with a tenth of the labels and 98 % with half; the unseen collections gain most from more labels |
 | C | Where do they fail? | On tiny polyps (< 1 % of the image): PraNet 0.35 Dice and nothing found in 58 % of them, Polyp-PVT 0.64 and 12 %. Blurred and low-contrast images are second: PraNet misses 26–27 % of them, Polyp-PVT 4–6 % |
 | D | Do evaluation choices change the ranking? | No: Polyp-PVT is first under all 14 choices and on every test set, and the gap is significant on each set. The choices move the scores themselves by up to 0.06 |
 
@@ -301,6 +301,9 @@ Four questions, each answered for PraNet and Polyp-PVT; method, run instructions
 | PraNet, authors (baseline) | 100 % | – | 0.798 | 0.896 | 0.732 |
 | Polyp-PVT, authors (baseline) | 100 % | test sets | 0.870 | 0.927 | 0.832 |
 | Polyp-PVT `size_288`, ours (Milestone 2) | 100 % | validation | 0.829 | 0.894 | 0.786 |
+| Polyp-PVT, ours | 50 % | validation | 0.814 | 0.880 | 0.770 |
+| Polyp-PVT, ours | 25 % | validation | 0.769 | 0.839 | 0.721 |
+| Polyp-PVT, ours | 10 % | validation | 0.737 | 0.815 | 0.684 |
 | PraNet, ours | 50 % | validation | 0.780 | 0.844 | 0.737 |
 | PraNet, ours | 25 % | validation | 0.741 | 0.818 | 0.690 |
 | PraNet, ours | 10 % | validation | 0.690 | 0.780 | 0.630 |
@@ -308,11 +311,13 @@ Four questions, each answered for PraNet and Polyp-PVT; method, run instructions
 **Findings.** The transformer is the better model and the lead is robust: it wins on every test set and under every
 evaluation rule, most clearly on other hospitals and on tiny polyps, where PraNet often predicts nothing. Published
 numbers are optimistic and fragile: choosing the epoch on the test set, the resize library and the stretching of the
-maps all shift scores by 0.005–0.04. Labels can be saved: PraNet with half of them is within noise of the full model.
+maps all shift scores by 0.005–0.04. Labels can be saved: with half of them PraNet is within noise of the full model and Polyp-PVT 0.015 below it, and
+the transformer needs fewer labels than the CNN for the same score (10 % against 25 %).
 **What did not work:** none of the Milestone 2 changes (losses, augmentation, input size) beat the noise of the
 validation set, and our validation-selected Polyp-PVT stays 0.04 below the authors' model.
 **Limitations:** one seed per run; a 90-image Kvasir-only validation set; CVC-ClinicDB video sequences are
-reconstructed; "flat" is a contrast proxy; tasks A, C and D are analysed on the authors' models.
+reconstructed; "flat" is a contrast proxy; tasks A, C and D are analysed on the authors' models; the 100 % points of the label curves are reference models,
+not retrained with the Milestone 3 script.
 
 ## References
 

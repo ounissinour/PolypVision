@@ -7,7 +7,7 @@
 6 IoU instead of Dice,2 (0.736),1 (0.804),True
 7 Recall (sensitivity) at 0.5,2 (0.830),1 (0.900),True
 8 Precision at 0.5,2 (0.807),1 (0.878),True
-"9 HD95 boundary distance, px (lower = better)",2 (147.212),1 (53.123),True
+"9 HD95 boundary distance, px (lower = better)",2 (147.213),1 (53.123),True
 10 Scored at 352x352 instead of original size,2 (0.802),1 (0.873),True
 11 Without the 49 near-duplicate test images,2 (0.806),1 (0.874),True
 "12 Seen sources only (Kvasir, ClinicDB)",2 (0.896),1 (0.927),True

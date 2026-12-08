@@ -1,15 +1,15 @@
 ,PraNet (authors),"Polyp-PVT (authors, epoch chosen on test)"
-"1 Paper protocol: mean Dice over 256 thresholds, mean of 5 sets",0.7979164765089086,0.8697912672959331
-2 Dice at a fixed threshold of 0.5,0.8020581915610029,0.8732082394961305
-3 maxDice: best threshold picked on each test set,0.808233183282437,0.8745506846821198
-4 Pooled Dice (all pixels of a set together),0.8566890127086374,0.8865256997369034
-5 All 798 images weighted equally (not mean of 5 sets),0.7359152715473465,0.8334801870761647
-6 IoU instead of Dice,0.7355404439235774,0.8038650144395781
-7 Recall (sensitivity) at 0.5,0.8300732200443826,0.8995104196734027
-8 Precision at 0.5,0.8067538232138783,0.8776551552513879
-"9 HD95 boundary distance, px (lower = better)",147.2123327993408,53.12282685454668
-10 Scored at 352x352 instead of original size,0.8024196795666638,0.8728006265393935
-11 Without the 49 near-duplicate test images,0.8060897892192026,0.8736532891614228
-"12 Seen sources only (Kvasir, ClinicDB)",0.8960805488289163,0.9269773090391351
-13 Unseen centres only,0.7324737616289033,0.8316672394671318
-"14 Map stretched to min..max before 8-bit rounding (official test scripts, M1)",0.8002037645653759,0.8697917870320376
+"1 Paper protocol: mean Dice over 256 thresholds, mean of 5 sets",0.7979164073668262,0.8697913031743296
+2 Dice at a fixed threshold of 0.5,0.802058184436898,0.8732082953260146
+3 maxDice: best threshold picked on each test set,0.8082331822708358,0.8745506726527704
+4 Pooled Dice (all pixels of a set together),0.8566890320039313,0.886525664287743
+5 All 798 images weighted equally (not mean of 5 sets),0.7359151834785989,0.8334802072380374
+6 IoU instead of Dice,0.7355404147362438,0.8038650541046313
+7 Recall (sensitivity) at 0.5,0.8300732264215714,0.8995104378319125
+8 Precision at 0.5,0.806753806189489,0.8776552107394957
+"9 HD95 boundary distance, px (lower = better)",147.2126123442944,53.12282685454668
+10 Scored at 352x352 instead of original size,0.8024179003229184,0.8728066426700618
+11 Without the 49 near-duplicate test images,0.8060897162062611,0.8736533299690622
+"12 Seen sources only (Kvasir, ClinicDB)",0.8960805672019301,0.9269773491409932
+13 Unseen centres only,0.7324736341434237,0.8316672725298871
+"14 Map stretched to min..max before 8-bit rounding (official test scripts, M1)",0.8002037667639936,0.8697918198318835

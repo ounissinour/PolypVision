@@ -14,9 +14,9 @@ Four questions, answered with PraNet and Polyp-PVT:
 ```
 M3a_Train_and_Test.ipynb     Colab, GPU: ClinicDB sequences and label subsets, training runs, one test per model
 M3b_Analysis.ipynb           Colab, CPU: tables, figures and statistics for A–D; writes results/M3_results_summary.md
-M3_Train_and_Analysis.ipynb  M3a followed by M3b in one Colab session (the Polyp-PVT label runs and the analysis)
+M3_Train_and_Analysis.ipynb  M3a followed by M3b in one Colab session; saved with all outputs
 m3_lib.py                    helpers used by the notebooks (builds on src/training/m2_pipeline.py)
-results/                     per-image scores, run records, label subsets, tables, figures, executed notebook (no weights, no maps)
+results/                     per-image scores, run records, label subsets, tables, figures (no weights, no maps)
 ```
 
 ## Method
@@ -44,79 +44,41 @@ pysodmetrics, as in Milestones 1 and 2. Two details are handled explicitly becau
 **A – other centres.** Seen sources = Kvasir and CVC-ClinicDB test images; unseen = CVC-ColonDB,
 ETIS-LaribPolypDB, CVC-300. We report mean Dice per set, seen/unseen means and the gap.
 
-**B – fewer labels.** Nested subsets (10 % ⊂ 25 % ⊂ 50 % ⊂ 100 %) of the 1360 training images, for PraNet and for Polyp-PVT. Kvasir-SEG is
-sampled at random. CVC-ClinicDB is sampled by **whole video sequence**: sequences are rebuilt from the frame
-numbering (recording order) and cut where consecutive frames change abruptly (dHash distance > 20 or HSV
-histogram correlation < 0.5), then checked on a contact sheet (`results/splits/`). This gives 56 segments for the
-550 training frames, more than the roughly 30 videos of the dataset: the rule also cuts inside a video when the
-camera moves fast. That is the safe direction, because a subset then contains at most as many videos as segments.
-The subsets have 138 / 343 / 673 images (81 / 202 / 405 Kvasir and 57 / 141 / 268 ClinicDB frames from 9 / 16 / 31
-segments). Validation and test sets are the same at every fraction.
+**B – fewer labels.** Colab T4, mean Dice, one test per model. PraNet runs:
+[`results/M3a_initial_results_2026-12-07_executed.ipynb`](results/M3a_initial_results_2026-12-07_executed.ipynb);
+Polyp-PVT runs and the analysis: [`M3_Train_and_Analysis.ipynb`](M3_Train_and_Analysis.ipynb). Per-image scores in
+`results/per_image/`, run records in `results/runs/`.
 
-**C – failures.** Per test image: polyp size (share of the image), blur (variance of the Laplacian) and
-polyp/tissue colour contrast in CIELAB as a proxy for flat polyps (no flat/sessile labels exist in these sets).
-We report Dice and the share of complete misses per group, error types at threshold 0.5, and the worst cases.
+| Model | Labels (training images) | Best epoch | Validation | Kvasir | ClinicDB | ColonDB | ETIS | CVC-300 | Mean of 5 | Seen | Unseen |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PraNet | 10 % (138) | 51 | 0.858 | 0.831 | 0.730 | 0.588 | 0.474 | 0.827 | 0.690 | 0.780 | 0.630 |
+| PraNet | 25 % (343) | 52 | 0.887 | 0.854 | 0.782 | 0.618 | 0.597 | 0.856 | 0.741 | 0.818 | 0.690 |
+| PraNet | 50 % (673) | 28 | 0.900 | 0.866 | 0.823 | 0.685 | 0.662 | 0.865 | 0.780 | 0.844 | 0.737 |
+| PraNet | 100 % (authors' model) | | | 0.894 | 0.898 | 0.706 | 0.621 | 0.871 | 0.798 | 0.896 | 0.732 |
+| Polyp-PVT | 10 % (138) | 45 | 0.873 | 0.846 | 0.785 | 0.646 | 0.590 | 0.816 | 0.737 | 0.815 | 0.684 |
+| Polyp-PVT | 25 % (343) | 83 | 0.893 | 0.846 | 0.833 | 0.664 | 0.634 | 0.866 | 0.769 | 0.839 | 0.721 |
+| Polyp-PVT | 50 % (673) | 85 | 0.905 | 0.885 | 0.874 | 0.758 | 0.707 | 0.846 | 0.814 | 0.880 | 0.770 |
+| Polyp-PVT | 100 % (Milestone 2 `size_288`) | | | 0.899 | 0.889 | 0.782 | 0.706 | 0.871 | 0.829 | 0.894 | 0.786 |
 
-**D – evaluation choices.** The same prediction maps are re-scored under 14 choices (threshold 256-mean / 0.5 /
-best-on-test, per-image vs pooled Dice, dataset vs image averaging, IoU, recall, precision, HD95, low-resolution
-scoring, removing the 49 near-duplicate images, seen-only / unseen-only, stretching the map before rounding as the
-official scripts do), and the ranks are compared.
-Paired Wilcoxon tests with Benjamini–Hochberg correction and bootstrap 95 % CIs tell whether gaps exceed the
-test-set noise. This follows the recommendations of the 2026 audit
-([arXiv:2607.08203](https://arxiv.org/abs/2607.08203)): report recall and HD95, state the split, test on unseen
-centres, and test significance.
+Polyp-PVT is ahead of PraNet at every label fraction: per image over the 798 test images +0.061 at 10 % (95 %
+bootstrap CI +0.047 to +0.076), +0.035 at 25 % (+0.021 to +0.050) and +0.051 at 50 % (+0.037 to +0.065). Polyp-PVT
+trained on a tenth of the labels (0.737) scores about the same as PraNet trained on a quarter (0.741). Both keep
+most of their accuracy: with 10 / 25 / 50 % of the labels PraNet retains 86 / 93 / 98 % of its 100 % score and
+Polyp-PVT 89 / 93 / 98 %.
 
-## How to run
+Each step up in labels gives PraNet +0.053 Dice per image (CI +0.038 to +0.068 for 10 → 25 %, +0.039 to +0.068 for
+25 → 50 %). Polyp-PVT gains less from the first step and more from the second: +0.027 (+0.011 to +0.042), then
++0.069 (+0.055 to +0.085). The labels matter most where the data is unfamiliar: from 10 % to 50 % the unseen centres
+gain 0.107 for PraNet and 0.086 for Polyp-PVT, the seen sources 0.064 for both, and ETIS alone gains 0.19 and 0.12.
+With a tenth of the labels PraNet still reaches 0.83 on Kvasir and CVC-300 but falls to 0.47 on ETIS; Polyp-PVT
+holds 0.59 there. Among the seen sources ClinicDB suffers most (0.730 and 0.785 at 10 %), as expected when only 9 of
+the 56 video segments are in the training subset.
 
-Google Colab, Drive mounted; everything is kept in `MyDrive/PolypVision_M3` (downloads, checkpoints, maps, results).
-
-1. `M3a_Train_and_Test.ipynb`, GPU runtime, Run all: about 5 min for the authors' models and about 1.5 h per model for
-   the three label fractions on a T4. `MY_RUNS` restricts a session to some of the runs, so they can be spread over
-   several sessions or accounts that share the Drive folder. Finished runs are skipped when the notebook is run again.
-   The subset fingerprints printed in section 2 are `ad2741e3a3` (10 %), `23dc88f591` (25 %), `c21fd1cbd0` (50 %).
-2. `M3b_Analysis.ipynb`, CPU runtime, Run all (about 15 min). Copy `results/` from Drive to this folder.
-
-`M3_Train_and_Analysis.ipynb` does both steps in one session. **Its executed copy, with all outputs, is on Colab:
-[M3_Train_and_Analysis (executed)](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing).** The copy in this repository is saved without outputs, so use the link to
-see the results of the Polyp-PVT label runs and of the analysis.
-
-## Results
-
-All tables are in [`results/M3_results_summary.md`](results/M3_results_summary.md), figures in `results/figures/`.
-
-**A – other centres.** Mean Dice:
-
-| Model | Kvasir | ClinicDB | ColonDB | ETIS | CVC-300 | Seen | Unseen | Gap | Relative drop |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| PraNet, authors | 0.894 | 0.898 | 0.706 | 0.621 | 0.871 | 0.896 | 0.732 | 0.164 | 18 % |
-| Polyp-PVT, authors (epoch chosen on test) | 0.917 | 0.937 | 0.808 | 0.787 | 0.900 | 0.927 | 0.832 | 0.095 | 10 % |
-
-Both models are worse on the unseen centres, and PraNet loses almost twice as much. CVC-300 stays close to the seen
-sources for both; the loss is on CVC-ColonDB and ETIS.
-
-**B – fewer labels.** PraNet, Colab T4 (executed notebook:
-[`results/M3a_initial_results_2026-12-07_executed.ipynb`](results/M3a_initial_results_2026-12-07_executed.ipynb),
-per-image scores in `results/per_image/`). Mean Dice, one test per model:
-
-| Labels (training images) | Best epoch | Validation | Kvasir | ClinicDB | ColonDB | ETIS | CVC-300 | Mean of 5 | Seen | Unseen |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 10 % (138) | 51 | 0.858 | 0.831 | 0.730 | 0.588 | 0.474 | 0.827 | 0.690 | 0.780 | 0.630 |
-| 25 % (343) | 52 | 0.887 | 0.854 | 0.782 | 0.618 | 0.597 | 0.856 | 0.741 | 0.818 | 0.690 |
-| 50 % (673) | 28 | 0.900 | 0.866 | 0.823 | 0.685 | 0.662 | 0.865 | 0.780 | 0.844 | 0.737 |
-| 100 % (authors' model) | | | 0.894 | 0.898 | 0.706 | 0.621 | 0.871 | 0.798 | 0.896 | 0.732 |
-
-Each step up in labels gives PraNet +0.053 Dice per image over the 798 test images (95 % bootstrap CI +0.038 to
-+0.068 for 10 → 25 %, +0.039 to +0.068 for 25 → 50 %). The labels matter most where the data is unfamiliar: from
-10 % to 50 % the unseen centres gain 0.107 and the seen sources 0.064, and ETIS alone gains 0.19. With a tenth of
-the labels PraNet still reaches 0.83 on Kvasir and CVC-300 but falls to 0.47 on ETIS. With half of the labels it is
-within noise of the authors' PraNet trained on everything (0.780 against 0.798 mean of 5; per-image difference
-+0.010, CI −0.005 to +0.025). Among the seen sources ClinicDB suffers most (0.730 at 10 %), as expected when only
-9 of the 56 video segments are in the training subset.
-
-Polyp-PVT at the same fractions is trained and tested in `M3_Train_and_Analysis.ipynb`
-([executed copy on Colab](https://colab.research.google.com/drive/1vUbC0TZDjzHNziopJ5StRNOTUmFM0D3K?usp=sharing)); its section B
-gives this table and the label curve for both models, with the Milestone 2 `size_288` model (mean of 5: 0.829) as the
-100 % point.
+With half of the labels both models are close to their 100 % reference. PraNet is within noise of the authors'
+PraNet (0.780 against 0.798 mean of 5; per-image difference +0.010, CI −0.005 to +0.025). Polyp-PVT is 0.015 below
+the Milestone 2 model (0.814 against 0.829); that difference is small but outside the noise (per image +0.016, CI
++0.005 to +0.027). The 100 % points are not retrained here with the same script, so the last step of each curve
+also carries the difference between the references and our runs.
 
 ![label curve](results/figures/B_label_curve.png)
 
@@ -153,8 +115,8 @@ close they are; these two are far apart.
 
 - One training seed per configuration unless `EXTRA_SEEDS` is used; the audit reports ±0.005–0.007 Dice
   between seeds, so smaller gaps are not conclusive.
-- Tasks A, C and D are analysed on the authors' models; the 100 % reference of PraNet in task B is the authors' model,
-  trained with their recipe and not with ours.
+- Tasks A, C and D are analysed on the authors' models; the 100 % references in task B are the authors' PraNet
+  (their recipe, not ours) and our Milestone 2 `size_288` Polyp-PVT, not models retrained with the Milestone 3 script.
 - ClinicDB sequence boundaries are reconstructed, not official IDs.
 - "Flat" is a contrast proxy, not a clinical label.
 - The official ClinicDB test frames have neighbouring frames in the training set (Milestone 2 audit); choice 11
